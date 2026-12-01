@@ -40,6 +40,22 @@ the release tags in this repository:
 Gradle: `implementation("com.github.victorl2:bitwarden-sm-java:v0.1.0")` with
 `maven("https://jitpack.io")` among your repositories.
 
+**Or download the jar.** Every [release](https://github.com/victorl2/bitwarden-sm-java/releases)
+ships the jar, sources, javadoc, POM and `SHA256SUMS`, built by CI from the tag.
+The jar has no dependencies, so it goes straight on the classpath:
+
+```bash
+curl -LO https://github.com/victorl2/bitwarden-sm-java/releases/download/v0.1.0/bitwarden-sm-java-0.1.0.jar
+java -cp bitwarden-sm-java-0.1.0.jar:. MyApp.java
+```
+
+To use it from a Maven build without JitPack, install it into your local repository:
+
+```bash
+mvn install:install-file -Dfile=bitwarden-sm-java-0.1.0.jar -DpomFile=bitwarden-sm-java-0.1.0.pom
+# then depend on io.github.victorl2:bitwarden-sm-java:0.1.0
+```
+
 ```java
 // Reads BWS_ACCESS_TOKEN (and BWS_SERVER_URL for self-hosted/EU, as bws does).
 try (SecretsManagerClient client = SecretsManagerClient.fromEnvironment()) {

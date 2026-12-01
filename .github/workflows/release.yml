@@ -1,0 +1,67 @@
+name: Release
+
+# Builds the jar, sources and javadoc for a tag and attaches them, with their
+# POM and SHA-256 checksums, to the GitHub Release of that tag.
+#
+# Runs on every v* tag. Run it by hand (Actions -> Release -> Run workflow) to
+# (re)build the assets of an existing tag.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build, e.g. v0.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      # Built with the oldest supported JDK, so the jar is known to run on it.
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: maven
+
+      - name: Tag and POM version agree
+        run: |
+          version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::tag $TAG does not match the POM version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # javadoc:jar and source:jar are named explicitly so tags cut before the
+      # POM attached them still get both.
+      - name: Test and package
+        run: mvn -B verify javadoc:jar source:jar
+
+      - name: Collect assets
+        run: |
+          mkdir dist
+          base=bitwarden-sm-java-$VERSION
+          cp "target/$base.jar" "target/$base-sources.jar" "target/$base-javadoc.jar" dist/
+          cp pom.xml "dist/$base.pom"
+          (cd dist && sha256sum * > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --title "$TAG" --notes "Release $TAG"
+          gh release upload "$TAG" dist/* --clobber
