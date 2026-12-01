@@ -1,0 +1,5 @@
+# JitPack builds with JDK 8 unless told otherwise.
+jdk:
+  - openjdk17
+install:
+  - mvn -B install -DskipTests
