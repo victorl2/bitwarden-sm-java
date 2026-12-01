@@ -44,10 +44,17 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      # javadoc:jar and source:jar are named explicitly so tags cut before the
-      # POM attached them still get both.
       - name: Test and package
-        run: mvn -B verify javadoc:jar source:jar
+        run: mvn -B verify
+
+      # Tags cut before the POM attached javadoc (or sources) still get them.
+      # Built in a separate run: asking for them in the same run as a POM that
+      # already attaches them fails with "duplicated artifacts".
+      - name: Javadoc and sources for older tags
+        run: |
+          base=target/bitwarden-sm-java-$VERSION
+          [ -f "$base-javadoc.jar" ] || mvn -B -q javadoc:jar
+          [ -f "$base-sources.jar" ] || mvn -B -q source:jar-no-fork
 
       - name: Collect assets
         run: |
